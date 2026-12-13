@@ -112,3 +112,29 @@ def test_main_읽기부터_분석까지_연결한다(monkeypatch, capsys):
     assert "읽은 행 수: 2" in 출력
     assert "분석할 행 수: 1" in 출력
     assert "전체 평균: -10.0 원" in 출력
+
+
+def test_main_기준금액이상은_분석에서제외하고_별도로출력한다(
+    monkeypatch, capsys
+):
+    설정 = config.DOMAINS["소비기록"]
+    monkeypatch.setattr(main.config, "설정", lambda: 설정)
+    monkeypatch.setattr(
+        main,
+        "읽기",
+        lambda 경로: [
+            _행("100", 날짜="2026-01-01"),
+            _행("-20", 날짜="2026-01-02", 분류="환불"),
+            _행("200000", 날짜="2026-01-03", 분류="고액"),
+        ],
+    )
+
+    main.main()
+
+    출력 = capsys.readouterr().out
+    assert "분석할 행 수: 2" in 출력
+    assert "이상치 행 수: 1" in 출력
+    assert "전체 평균: 40.0 원" in 출력
+    assert "[이상치 지출: 기준 200,000원 이상]" in 출력
+    assert "2026-01-03  고액" in 출력
+    assert "200,000 원" in 출력
